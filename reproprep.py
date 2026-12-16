@@ -82,7 +82,7 @@ def _bidi_text_insert(self, index, chars, *args):
 tk.Text.insert = _bidi_text_insert
 
 APP_NAME    = "ReproPrep"
-APP_VERSION = "2.1.1"
+APP_VERSION = "2.1.2"
 OLD_NAMES   = ("ClipKit", "Konverta")     # earlier names, newest first: settings carry over
 
 # ── Optional libraries: each feature switches itself off if its library is missing ──
@@ -2054,7 +2054,11 @@ class App:
             self.tray = None
 
     def show_window(self):
-        self.root.deiconify(); self.root.lift(); self.root.focus_force()
+        self.root.deiconify(); self.root.lift()
+        # briefly "always on top" so the window really comes in front of other apps
+        self.root.attributes("-topmost", True)
+        self.root.after(300, lambda: self.root.attributes("-topmost", False))
+        self.root.focus_force()
 
     def on_close(self):
         if self.s["close_to_tray"] and self.tray is not None:
@@ -2076,24 +2080,64 @@ class App:
         self.root.destroy()
 
 # ── Single instance ───────────────────────────────────────────────────────────
+# Opening ReproPrep while it already runs just brings the running window to the front:
+# the second copy signals a named event and quits quietly.
 _mutex = None
+SHOW_EVENT = "Local\\ReproPrepShowWindow"
+_k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_k32.CreateMutexW.restype = wintypes.HANDLE
+_k32.CreateEventW.restype = wintypes.HANDLE
+_k32.OpenEventW.restype = wintypes.HANDLE
+_k32.OpenEventW.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR)
+_k32.SetEvent.argtypes = (wintypes.HANDLE,)
+_k32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+
 def already_running():
     global _mutex
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    k32.CreateMutexW.restype = wintypes.HANDLE
-    _mutex = k32.CreateMutexW(None, False, "Local\\ReproPrepSingleInstance")
+    _mutex = _k32.CreateMutexW(None, False, "Local\\ReproPrepSingleInstance")
     return ctypes.get_last_error() == 183   # ERROR_ALREADY_EXISTS
+
+def ask_running_copy_to_show():
+    """Tell the copy that is already running to show its window. True if it got the message."""
+    try:
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)   # let it come to the front
+    except Exception:
+        pass
+    h = _k32.OpenEventW(0x0002, False, SHOW_EVENT)            # EVENT_MODIFY_STATE
+    if not h:
+        return False
+    ok = bool(_k32.SetEvent(h))
+    _k32.CloseHandle(h)
+    return ok
+
+def listen_for_show_requests(app):
+    """In the running copy: show the window whenever another launch asks for it."""
+    h = _k32.CreateEventW(None, False, False, SHOW_EVENT)     # auto-reset
+    if not h:
+        return
+    def wait():
+        while True:
+            if _k32.WaitForSingleObject(h, 0xFFFFFFFF) != 0:  # WAIT_OBJECT_0
+                return
+            if app.quitting:
+                return
+            app.ui(app.show_window)
+    threading.Thread(target=wait, daemon=True, name="show-requests").start()
 
 def start_app():
     if already_running():
-        set_language(load_settings().get("language", "en"))
-        r = tk.Tk(); r.withdraw()
-        messagebox.showinfo(APP_NAME, T("already_running", app=APP_NAME))
-        r.destroy(); return
+        # Started again at sign-in (--minimized) → nothing to do. Otherwise bring the window forward.
+        if "--minimized" not in sys.argv and not ask_running_copy_to_show():
+            set_language(load_settings().get("language", "en"))
+            r = tk.Tk(); r.withdraw()
+            messagebox.showinfo(APP_NAME, T("already_running", app=APP_NAME))   # older copy without the listener
+            r.destroy()
+        return
     migrate_old_names()
     root = TkinterDnD.Tk() if HAS_DND else tk.Tk()
     hidden = "--minimized" in sys.argv or (launched_by_startup_task() and load_settings()["start_minimized"])
-    App(root, start_hidden=hidden)
+    app = App(root, start_hidden=hidden)
+    listen_for_show_requests(app)
     root.mainloop()
 
 if __name__ == "__main__":

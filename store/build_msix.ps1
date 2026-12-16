@@ -17,7 +17,7 @@ param(
   [string]$IdentityName = "ReproPrep.Test",
   [string]$Publisher = "CN=ReproPrep Test",
   [string]$PublisherDisplayName = "ReproPrep Test",
-  [string]$Version = "2.1.1.0",
+  [string]$Version = "2.1.2.0",
   [ValidateSet("private", "domainAndPrivate", "all")]
   [string]$FirewallProfile = "all",
   [switch]$TestSign,
