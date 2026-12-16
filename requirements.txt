@@ -1,0 +1,7 @@
+tkinterdnd2>=0.7
+watchdog>=6.0
+pillow>=11.0
+pillow-heif>=1.0
+pystray>=0.19
+winotify>=1.1
+qrcode>=8.0
