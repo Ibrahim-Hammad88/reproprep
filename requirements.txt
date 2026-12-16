@@ -5,3 +5,8 @@ pillow-heif>=1.0
 pystray>=0.19
 winotify>=1.1
 qrcode>=8.0
+# Microsoft Store version only ("Start with Windows" for MSIX)
+winrt-runtime>=3.0
+winrt-Windows.ApplicationModel>=3.0
+winrt-Windows.ApplicationModel.Activation>=3.0
+winrt-Windows.Foundation>=3.0

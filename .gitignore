@@ -3,4 +3,8 @@ __pycache__/
 build/
 dist/
 *.exe
+*.msix
+*.cer
 *.part
+store/tools/
+store/build/

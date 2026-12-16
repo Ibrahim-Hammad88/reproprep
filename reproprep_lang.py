@@ -1,4 +1,4 @@
-"""ClipKit's English and Arabic text. Every string the user sees lives here as (English, Arabic)."""
+"""ReproPrep's English and Arabic text. Every string the user sees lives here as (English, Arabic)."""
 
 _lang = {"code": "en"}
 
@@ -38,8 +38,8 @@ STRINGS = {
     "watching_log":   ("Watching: {folder}", "بدأت مراقبة: {folder}"),
     "btn_stop":       ("■  Stop", "■  إيقاف"),
     "btn_cancel":     ("Cancel", "إلغاء"),
-    "auto_sub":       ("Starts watching now and every time ClipKit opens",
-                       "تبدأ المراقبة الآن وفي كل مرة يُفتح فيها ClipKit"),
+    "auto_sub":       ("Starts watching now and every time ReproPrep opens",
+                       "تبدأ المراقبة الآن وفي كل مرة يُفتح فيها ReproPrep"),
     "ft_recordings":  ("Recordings & photos", "التسجيلات والصور"),
     "ft_videos":      ("Videos", "مقاطع الفيديو"),
     "ft_all":         ("All files", "كل الملفات"),
@@ -47,10 +47,10 @@ STRINGS = {
     "px":             ("px", "بكسل"),
     "unknown_error":  ("unknown error", "خطأ غير معروف"),
     "notif_open":     ("Open folder", "فتح المجلد"),
-    "tray_show":      ("Show ClipKit", "إظهار ClipKit"),
+    "tray_show":      ("Show ReproPrep", "إظهار ReproPrep"),
     "tray_quit":      ("Quit", "إنهاء"),
     "tray_hint":      ("Still running in the tray. Right-click the icon to quit.",
-                       "ما زال ClipKit يعمل بجانب الساعة. انقر بزر الماوس الأيمن على الأيقونة لإنهائه."),
+                       "ما زال ReproPrep يعمل بجانب الساعة. انقر بزر الماوس الأيمن على الأيقونة لإنهائه."),
     "already_running": ("{app} is already running.\nLook for its icon next to the clock.",
                         "{app} قيد التشغيل بالفعل.\nابحث عن أيقونته بجانب الساعة."),
 
@@ -205,8 +205,8 @@ STRINGS = {
 
     # ── The page the phone opens ──
     "w_title":        ("Send to your PC", "أرسل إلى الكمبيوتر"),
-    "w_intro":        ("Pick screenshots or screen recordings. They go straight to ClipKit on your computer over Wi-Fi.",
-                       "اختر لقطات الشاشة أو تسجيلات الشاشة، وستصل مباشرة إلى ClipKit على جهاز الكمبيوتر عبر شبكة Wi-Fi."),
+    "w_intro":        ("Pick screenshots or screen recordings. They go straight to ReproPrep on your computer over Wi-Fi.",
+                       "اختر لقطات الشاشة أو تسجيلات الشاشة، وستصل مباشرة إلى ReproPrep على جهاز الكمبيوتر عبر شبكة Wi-Fi."),
     "w_pick":         ("Tap to choose photos or videos", "اضغط لاختيار الصور أو الفيديوهات"),
     "w_pick_sub":     ("You can pick several at once", "يمكنك اختيار عدة ملفات معاً"),
     "w_upload":       ("Upload", "رفع"),
@@ -215,12 +215,12 @@ STRINGS = {
     "w_sending":      ("Sending… {a} of {b}", "جارٍ الإرسال… {a} من {b}"),
     "w_sent":         ("✓ Sent to PC", "✓ تم الإرسال إلى الكمبيوتر"),
     "w_failed":       ("Failed: ", "فشل: "),
-    "w_lost":         ("Failed: lost connection to the PC. Is ClipKit still open?",
-                       "فشل: انقطع الاتصال بالكمبيوتر. هل ما زال ClipKit مفتوحاً؟"),
+    "w_lost":         ("Failed: lost connection to the PC. Is ReproPrep still open?",
+                       "فشل: انقطع الاتصال بالكمبيوتر. هل ما زال ReproPrep مفتوحاً؟"),
     "w_uploading":    ("Uploading…", "جارٍ الرفع…"),
     "w_done":         ("Done — pick more above", "تم — يمكنك اختيار المزيد بالأعلى"),
-    "srv_expired":    ("This link has expired. Scan the QR code in ClipKit again.",
-                       "انتهت صلاحية هذا الرابط. امسح رمز QR في ClipKit مرة أخرى."),
+    "srv_expired":    ("This link has expired. Scan the QR code in ReproPrep again.",
+                       "انتهت صلاحية هذا الرابط. امسح رمز QR في ReproPrep مرة أخرى."),
     "srv_too_big":    ("File is empty or bigger than 4 GB.", "الملف فارغ أو أكبر من 4 جيجابايت."),
     "srv_interrupted": ("Upload was interrupted.", "انقطع الرفع قبل اكتماله."),
     "srv_save_fail":  ("The PC couldn't save the file: {err}", "تعذّر على الكمبيوتر حفظ الملف: {err}"),
@@ -247,10 +247,14 @@ STRINGS = {
     "s_notify_sub":   ("A Windows notification when a file is converted or renamed",
                        "إشعار من Windows عند تحويل ملف أو إعادة تسميته"),
     "s_tray":         ("Keep running in the tray", "الاستمرار في العمل بجانب الساعة"),
-    "s_tray_sub":     ("Closing the window hides ClipKit next to the clock", "إغلاق النافذة يخفي ClipKit بجانب الساعة"),
+    "s_tray_sub":     ("Closing the window hides ReproPrep next to the clock", "إغلاق النافذة يخفي ReproPrep بجانب الساعة"),
     "s_na":           ("Not available in this build", "غير متاح في هذا الإصدار"),
     "s_startup":      ("Launch on Windows startup", "التشغيل مع بدء Windows"),
-    "s_startup_sub":  ("ClipKit opens automatically when you log in", "يفتح ClipKit تلقائياً عند تسجيل الدخول"),
+    "s_startup_sub":  ("ReproPrep opens automatically when you log in", "يفتح ReproPrep تلقائياً عند تسجيل الدخول"),
+    "s_startup_blocked": ("Windows didn't allow {app} to start automatically. It was probably turned off in "
+                          "Settings › Apps › Startup or in Task Manager: switch it back on there.",
+                          "لم يسمح Windows بتشغيل {app} تلقائياً، وربما تم إيقافه من الإعدادات › التطبيقات › بدء التشغيل "
+                          "أو من مدير المهام. أعد تفعيله من هناك."),
     "s_min":          ("Start in the tray at login", "البدء مخفياً عند تسجيل الدخول"),
     "s_min_sub":      ("Opens quietly without showing the window", "يعمل بهدوء دون إظهار النافذة"),
     "s_footer":       ("{app} {ver}  ·  Settings file: {path}", "{app} {ver}  ·  ملف الإعدادات: {path}"),
@@ -264,22 +268,22 @@ STRINGS = {
 }
 
 GUIDE_INTRO = {
-    "title": {"en": "Welcome to ClipKit", "ar": "مرحباً بك في ClipKit"},
+    "title": {"en": "Welcome to ReproPrep", "ar": "مرحباً بك في ReproPrep"},
     "text": {
-        "en": "ClipKit collects and prepares bug evidence (screenshots and screen recordings) so it's ready to "
+        "en": "ReproPrep collects and prepares bug evidence (screenshots and screen recordings) so it's ready to "
               "attach to a ticket. Here is what each feature does and how to use it.",
-        "ar": "يجمع ClipKit أدلة الأخطاء (لقطات الشاشة وتسجيلات الشاشة) ويجهّزها لتكون جاهزة للإرفاق في التذكرة. "
+        "ar": "يجمع ReproPrep أدلة الأخطاء (لقطات الشاشة وتسجيلات الشاشة) ويجهّزها لتكون جاهزة للإرفاق في التذكرة. "
               "إليك ما تقدّمه كل ميزة وكيفية استخدامها.",
     },
     "flow_title": {"en": "A typical bug report", "ar": "سير العمل المعتاد لتقرير خطأ"},
     "flow": {
         "en": ["Record the bug on your phone or PC.",
                "Send phone files to the PC with Phone Upload.",
-               "ClipKit converts them to MP4 or JPG and numbers them.",
+               "ReproPrep converts them to MP4 or JPG and numbers them.",
                "Trim the important part or make a GIF, then attach it to the ticket."],
         "ar": ["سجّل الخطأ على هاتفك أو جهاز الكمبيوتر.",
                "أرسل ملفات الهاتف إلى الكمبيوتر عبر «الرفع من الهاتف».",
-               "يحوّل ClipKit الملفات إلى MP4 أو JPG ويرقّمها.",
+               "يحوّل ReproPrep الملفات إلى MP4 أو JPG ويرقّمها.",
                "اقتطع الجزء المهم أو اصنع صورة GIF، ثم أرفقها بالتذكرة."],
     },
 }
@@ -295,11 +299,11 @@ GUIDE = [
      "steps": {
          "en": ["Choose the folder to watch (Downloads by default).",
                 "Optionally choose where converted files are saved, to keep Downloads empty.",
-                "Press Start Watching, or switch on Auto-convert so it also starts with ClipKit.",
+                "Press Start Watching, or switch on Auto-convert so it also starts with ReproPrep.",
                 "To convert specific files, click Convert Files… or drop them on the window."],
          "ar": ["اختر المجلد المراد مراقبته (مجلد التنزيلات افتراضياً).",
                 "اختر إن شئت مجلداً لحفظ الملفات المحوّلة، ليبقى مجلد التنزيلات فارغاً.",
-                "اضغط «ابدأ المراقبة»، أو فعّل «التحويل التلقائي» ليبدأ أيضاً مع تشغيل ClipKit.",
+                "اضغط «ابدأ المراقبة»، أو فعّل «التحويل التلقائي» ليبدأ أيضاً مع تشغيل ReproPrep.",
                 "لتحويل ملفات محددة، اضغط «تحويل ملفات…» أو اسحبها وأفلتها على النافذة."]},
      "tip": {
          "en": "iPhone .MOV files are repackaged in seconds with no quality loss. Turn on Shrink in Settings to keep "
@@ -362,15 +366,15 @@ GUIDE = [
                 "تظهر الملفات في المجلد المختار، ويمكن تحويل ملفات MOV و HEIC من الآيفون تلقائياً."]},
      "tip": {
          "en": "The QR code holds a private link. Click New QR Code at any time to cancel the old one. The first time, "
-               "allow ClipKit through Windows Firewall on private networks.",
+               "allow ReproPrep through Windows Firewall on private networks.",
          "ar": "يحتوي رمز QR على رابط خاص، ويمكنك الضغط على «رمز QR جديد» في أي وقت لإلغاء الرمز القديم. في المرة "
-               "الأولى، اسمح لـ ClipKit بالمرور عبر جدار حماية Windows على الشبكات الخاصة."}},
+               "الأولى، اسمح لـ ReproPrep بالمرور عبر جدار حماية Windows على الشبكات الخاصة."}},
     {"page": "settings",
      "summary": {
-         "en": "Controls how ClipKit behaves: what happens to original files after converting, which file types "
-               "convert automatically, video size limits, notifications, the app language, and whether ClipKit "
+         "en": "Controls how ReproPrep behaves: what happens to original files after converting, which file types "
+               "convert automatically, video size limits, notifications, the app language, and whether ReproPrep "
                "starts with Windows.",
-         "ar": "يتحكم في طريقة عمل ClipKit: ما يحدث للملفات الأصلية بعد التحويل، وأنواع الملفات التي تُحوَّل تلقائياً، "
+         "ar": "يتحكم في طريقة عمل ReproPrep: ما يحدث للملفات الأصلية بعد التحويل، وأنواع الملفات التي تُحوَّل تلقائياً، "
                "وحدود حجم الفيديو، والإشعارات، ولغة التطبيق، وتشغيله مع بدء Windows."},
      "steps": {
          "en": ["Choose whether originals are moved to the Recycle Bin, kept, or deleted.",
@@ -382,8 +386,8 @@ GUIDE = [
                 "اضبط حداً للحجم لتصغير الفيديوهات الكبيرة.",
                 "بدّل اللغة بين العربية والإنجليزية في أي وقت."]},
      "tip": {
-         "en": "Closing the window keeps ClipKit running next to the clock, so folder watching and phone upload keep "
+         "en": "Closing the window keeps ReproPrep running next to the clock, so folder watching and phone upload keep "
                "working. Right-click its icon and choose Quit to close it completely.",
-         "ar": "إغلاق النافذة يُبقي ClipKit يعمل بجانب الساعة لتستمر مراقبة المجلدات والرفع من الهاتف. انقر بزر الماوس "
+         "ar": "إغلاق النافذة يُبقي ReproPrep يعمل بجانب الساعة لتستمر مراقبة المجلدات والرفع من الهاتف. انقر بزر الماوس "
                "الأيمن على أيقونته واختر «إنهاء» لإغلاقه تماماً."}},
 ]

@@ -1,16 +1,16 @@
-"""ClipKit: converts recordings, renames screenshots, trims clips and makes GIFs for bug reports."""
+"""ReproPrep: converts recordings, renames screenshots, trims clips and makes GIFs for bug reports."""
 import os, re, sys, json, time, queue, shutil, ctypes, threading, subprocess, winreg
 import socket, secrets, http.server, urllib.parse
 from ctypes import wintypes
 if not getattr(sys, "frozen", False):          # the translations file sits next to this one
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clipkit_lang import T, G, set_language, language, is_rtl, GUIDE, GUIDE_INTRO
+from reproprep_lang import T, G, set_language, language, is_rtl, GUIDE, GUIDE_INTRO
 import tkinter as tk
 from tkinter import filedialog, messagebox, font as tkfont
 
-APP_NAME    = "ClipKit"
-APP_VERSION = "2.0"
-OLD_NAME    = "Konverta"
+APP_NAME    = "ReproPrep"
+APP_VERSION = "2.1"
+OLD_NAMES   = ("ClipKit", "Konverta")     # earlier names, newest first: settings carry over
 
 # ── Optional libraries: each feature switches itself off if its library is missing ──
 try:
@@ -54,8 +54,7 @@ except Exception:
 # ── Paths & settings ──────────────────────────────────────────────────────────
 FROZEN        = getattr(sys, 'frozen', False)
 APPDATA       = os.environ.get("APPDATA", os.path.expanduser("~"))
-DATA_DIR      = os.environ.get("CLIPKIT_HOME") or os.path.join(APPDATA, APP_NAME)
-OLD_DATA_DIR  = os.path.join(APPDATA, OLD_NAME)
+DATA_DIR      = os.environ.get("REPROPREP_HOME") or os.path.join(APPDATA, APP_NAME)
 SETTINGS_PATH = os.path.join(DATA_DIR, "settings.json")
 UNDO_PATH     = os.path.join(DATA_DIR, "last_rename.json")
 DOWNLOADS     = os.path.join(os.path.expanduser("~"), "Downloads")
@@ -90,7 +89,7 @@ def resource_path(name):
     base = sys._MEIPASS if FROZEN else os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, name)
 
-ICON_PATH = resource_path("clipkit.ico")
+ICON_PATH = resource_path("reproprep.ico")
 
 def load_settings():
     s = json.loads(json.dumps(DEFAULTS))
@@ -116,8 +115,53 @@ def save_settings(s):
     except Exception:
         pass
 
-# ── Registry startup ──────────────────────────────────────────────────────────
-STARTUP_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+# ── Start with Windows ────────────────────────────────────────────────────────
+# A normal install uses the registry Run key. The Microsoft Store (MSIX) version
+# can't: Windows hides its registry writes, so it uses the package's StartupTask.
+STARTUP_KEY  = r"Software\Microsoft\Windows\CurrentVersion\Run"
+STARTUP_TASK = "ReproPrepStartup"      # must match the TaskId in AppxManifest.xml
+
+def is_packaged():
+    """True when running as an installed Microsoft Store (MSIX) app."""
+    try:
+        n = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(n), None) != 15700
+    except Exception:
+        return False
+
+PACKAGED = is_packaged()
+
+def _startup_task():
+    import asyncio
+    from winrt.windows.applicationmodel import StartupTask
+    return asyncio, StartupTask
+
+def _task_call(fn):
+    """Run a StartupTask coroutine to completion; None if anything fails."""
+    try:
+        asyncio, StartupTask = _startup_task()
+        async def go():
+            task = await StartupTask.get_async(STARTUP_TASK)
+            return await fn(task)
+        return asyncio.run(go())
+    except Exception:
+        return None
+
+def launched_by_startup_task():
+    """True when the Store version was started by Windows at sign-in."""
+    if not PACKAGED:
+        return False
+    try:
+        from winrt.windows.applicationmodel import AppInstance
+        from winrt.windows.applicationmodel.activation import ActivationKind
+        args = AppInstance.get_activated_event_args()
+        return args is not None and args.kind == ActivationKind.STARTUP_TASK
+    except Exception:
+        return False
+
+def _task_enabled_state(task):
+    from winrt.windows.applicationmodel import StartupTaskState
+    return task.state in (StartupTaskState.ENABLED, StartupTaskState.ENABLED_BY_POLICY)
 
 def startup_command(minimized):
     if FROZEN:
@@ -146,36 +190,58 @@ def _delete_startup(name):
         pass
 
 def set_startup(enable, minimized=True):
+    """Turn Start with Windows on or off. Returns the state it actually ended up in."""
+    if PACKAGED:
+        async def change(task):
+            if enable:
+                await task.request_enable_async()
+            else:
+                task.disable()
+            return _task_enabled_state(task)
+        r = _task_call(change)
+        return bool(r) if r is not None else is_startup_enabled()
     if not enable:
-        _delete_startup(APP_NAME); return
+        _delete_startup(APP_NAME); return False
     try:
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, STARTUP_KEY, 0, winreg.KEY_SET_VALUE)
         winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, startup_command(minimized))
         winreg.CloseKey(key)
+        return True
     except Exception:
-        pass
+        return False
 
 def is_startup_enabled():
+    if PACKAGED:
+        async def check(task):
+            return _task_enabled_state(task)
+        return bool(_task_call(check))
     return get_startup_value() is not None
 
-def migrate_from_konverta():
-    """Carry settings and the startup entry over from the app's old name."""
-    if not os.environ.get("CLIPKIT_HOME") and os.path.isdir(OLD_DATA_DIR) and not os.path.exists(SETTINGS_PATH):
-        try:
-            os.makedirs(DATA_DIR, exist_ok=True)
-            for n in ("settings.json", "last_rename.json"):
-                if os.path.exists(os.path.join(OLD_DATA_DIR, n)):
-                    shutil.copy2(os.path.join(OLD_DATA_DIR, n), os.path.join(DATA_DIR, n))
-            shutil.rmtree(OLD_DATA_DIR, ignore_errors=True)
-        except Exception:
-            pass
-    if FROZEN and get_startup_value(OLD_NAME) is not None:
-        _delete_startup(OLD_NAME)
-        set_startup(True, load_settings()["start_minimized"])
+def migrate_old_names():
+    """Carry settings and the startup entry over from the app's earlier names (ClipKit, Konverta)."""
+    if not os.environ.get("REPROPREP_HOME") and not os.path.exists(SETTINGS_PATH):
+        for old in OLD_NAMES:
+            old_dir = os.path.join(APPDATA, old)
+            if not os.path.isfile(os.path.join(old_dir, "settings.json")):
+                continue
+            try:
+                os.makedirs(DATA_DIR, exist_ok=True)
+                for n in ("settings.json", "last_rename.json"):
+                    if os.path.exists(os.path.join(old_dir, n)):
+                        shutil.copy2(os.path.join(old_dir, n), os.path.join(DATA_DIR, n))
+            except Exception:
+                pass
+            break
+    if FROZEN and not PACKAGED and not os.environ.get("REPROPREP_HOME"):   # test runs never touch startup
+        for old in OLD_NAMES:
+            if get_startup_value(old) is not None:
+                _delete_startup(old)
+                set_startup(True, load_settings()["start_minimized"])
 
 def repair_startup_path(minimized):
     """If the app was moved, point the startup entry at where it is now."""
-    if FROZEN and is_startup_enabled() and get_startup_value() != startup_command(minimized):
+    if (FROZEN and not PACKAGED and not os.environ.get("REPROPREP_HOME")
+            and is_startup_enabled() and get_startup_value() != startup_command(minimized)):
         set_startup(True, minimized)
 
 # ── File helpers ──────────────────────────────────────────────────────────────
@@ -533,7 +599,7 @@ class FileQueue:
 
 # ── Phone upload (a small web page on the local network, opened by scanning a QR code) ──
 UPLOAD_PAGE = r"""<!doctype html><html lang="%%LANG%%" dir="%%DIR%%"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>ClipKit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>ReproPrep</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Tahoma,sans-serif;background:#F5F7F9;color:#0F172A}
 .top{background:#0F172A;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px}
@@ -551,7 +617,7 @@ input{display:none}
 .bar i{display:block;height:100%;width:0;background:#059669;transition:width .2s}
 .ok .meta{color:#047857;font-weight:600}.err .meta{color:#DC2626}
 </style></head><body>
-<div class="top"><div class="logo"></div>ClipKit</div>
+<div class="top"><div class="logo"></div>ReproPrep</div>
 <main><h1>%%w_title%%</h1>
 <p>%%w_intro%%</p>
 <label class="pick" for="f">%%w_pick%%<small>%%w_pick_sub%%</small></label>
@@ -588,7 +654,7 @@ go.onclick=function(){
 </script></body></html>"""
 
 def build_upload_page():
-    """The phone's upload page, in ClipKit's current language."""
+    """The phone's upload page, in ReproPrep's current language."""
     import html
     words = {"mb": T("mb"), "ready": T("w_ready"), "upload": T("w_upload"), "uploadN": STRINGS_RAW("w_upload_n"),
              "sending": STRINGS_RAW("w_sending"), "sent": T("w_sent"), "failed": T("w_failed"), "lost": T("w_lost"),
@@ -600,7 +666,7 @@ def build_upload_page():
 
 def STRINGS_RAW(key):
     """A text with its {placeholders} left in, for the phone page to fill."""
-    from clipkit_lang import STRINGS
+    from reproprep_lang import STRINGS
     pair = STRINGS[key]
     return pair[1] if is_rtl() else pair[0]
 
@@ -705,7 +771,7 @@ class PhoneServer:
                     self.close_connection = True
                     self._send(500, T("srv_save_fail", err=e))
 
-        bind = os.environ.get("CLIPKIT_BIND", "0.0.0.0")
+        bind = os.environ.get("REPROPREP_BIND", "0.0.0.0")
         last_err = None
         for p in [port] + list(range(port + 1, port + 20)):
             try:
@@ -1869,7 +1935,13 @@ class App:
             pass
 
     def _startup_changed(self):
-        set_startup(self.startup_var.get(), self.s["start_minimized"])
+        wanted = self.startup_var.get()
+        on = set_startup(wanted, self.s["start_minimized"])
+        if PACKAGED and on != wanted:
+            # Windows refused, usually because the user switched it off in Task Manager or Settings
+            self.startup_var.set(on)
+            if wanted:
+                messagebox.showinfo(APP_NAME, T("s_startup_blocked", app=APP_NAME))
 
     # ══ Drag & drop ═══════════════════════════════════════════════════════════
     def on_drop(self, event):
@@ -1930,7 +2002,7 @@ def already_running():
     global _mutex
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.CreateMutexW.restype = wintypes.HANDLE
-    _mutex = k32.CreateMutexW(None, False, "Local\\ClipKitSingleInstance")
+    _mutex = k32.CreateMutexW(None, False, "Local\\ReproPrepSingleInstance")
     return ctypes.get_last_error() == 183   # ERROR_ALREADY_EXISTS
 
 def start_app():
@@ -1939,9 +2011,10 @@ def start_app():
         r = tk.Tk(); r.withdraw()
         messagebox.showinfo(APP_NAME, T("already_running", app=APP_NAME))
         r.destroy(); return
-    migrate_from_konverta()
+    migrate_old_names()
     root = TkinterDnD.Tk() if HAS_DND else tk.Tk()
-    App(root, start_hidden="--minimized" in sys.argv)
+    hidden = "--minimized" in sys.argv or (launched_by_startup_task() and load_settings()["start_minimized"])
+    App(root, start_hidden=hidden)
     root.mainloop()
 
 if __name__ == "__main__":
