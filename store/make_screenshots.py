@@ -63,6 +63,8 @@ def run(lang):
     sizes = {}
     app.show_page("video"); sizes["video"] = shot("1_video")
     app.show_page("rename"); pump(0.3)
+    app.r_folder.set(inbox)                          # real folder again (tidy() showed an example)
+    app.log_text["rename"].configure(state="normal"); app.log_text["rename"].delete("1.0", "end")
     app.rename_now(); pump(0.8)                      # opens the "here's what will change" preview
     win = app.preview_window
     if win is not None:

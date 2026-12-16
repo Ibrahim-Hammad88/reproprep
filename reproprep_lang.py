@@ -1,4 +1,5 @@
 """ReproPrep's English and Arabic text. Every string the user sees lives here as (English, Arabic)."""
+import re
 
 _lang = {"code": "en"}
 
@@ -17,6 +18,27 @@ def T(key, **kw):
         return key
     s = pair[1] if _lang["code"] == "ar" else pair[0]
     return s.format(**kw) if kw else s
+
+# ── Right-to-left display ────────────────────────────────────────────────────
+# Windows draws every Tk label as a left-to-right paragraph, so in Arabic text that
+# contains English words, numbers or punctuation those pieces end up in the wrong
+# place ("1." at the far left, «quotes» flipped, ".MOV" shown as "MOV.").
+# Wrapping each Arabic line in invisible Unicode direction marks fixes the order.
+RLE, LRE, PDF = "‫", "‪", "‬"
+_ARABIC = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+_DOT_WORD = re.compile(r"(?<![\w.])\.[A-Za-z0-9]+")        # .MOV, .MP4 … keep the dot in front
+
+def bidi(s):
+    """Text ready to display: Arabic lines get right-to-left marks; anything else is unchanged."""
+    if not isinstance(s, str) or _lang["code"] != "ar" or not _ARABIC.search(s) \
+            or RLE in s or PDF in s:
+        return s
+    lines = []
+    for line in s.split("\n"):
+        if _ARABIC.search(line):
+            line = RLE + _DOT_WORD.sub(lambda m: LRE + m.group(0) + PDF, line) + PDF
+        lines.append(line)
+    return "\n".join(lines)
 
 def G(entry):
     """Pick the current language out of a {'en': ..., 'ar': ...} guide entry."""

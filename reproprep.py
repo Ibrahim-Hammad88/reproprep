@@ -4,12 +4,85 @@ import socket, secrets, http.server, urllib.parse
 from ctypes import wintypes
 if not getattr(sys, "frozen", False):          # the translations file sits next to this one
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from reproprep_lang import T, G, set_language, language, is_rtl, GUIDE, GUIDE_INTRO
+from reproprep_lang import T, G, set_language, language, is_rtl, GUIDE, GUIDE_INTRO, bidi, RLE, PDF
 import tkinter as tk
 from tkinter import filedialog, messagebox, font as tkfont
 
+# Every text shown by Tk (labels, buttons, canvas text, dialogs, text boxes) passes
+# through bidi(), so Arabic lines with English words display in the right order.
+# Tk would also break long labels into lines on its own, and only the first of those
+# lines would keep the direction mark, so Arabic labels that wrap are broken into
+# lines here instead, each marked right-to-left.
+_BIDI_KEYS = {"text", "message", "detail"}
+_FONTS = {}
+
+def _font(master, spec):
+    key = str(spec)
+    if key not in _FONTS:
+        _FONTS[key] = tkfont.Font(root=master, font=spec)
+    return _FONTS[key]
+
+RTL_LINE_MAX = 90   # Tk on Windows scrambles right-to-left lines longer than ~110 characters
+
+def _wrap_lines(text, font, width):
+    """Break text into lines no wider than width pixels (logical order, no marks)."""
+    out = []
+    for para in text.split("\n"):
+        line = ""
+        for word in para.split(" "):
+            trial = f"{line} {word}" if line else word
+            if line and (font.measure(trial) > width or len(trial) > RTL_LINE_MAX):
+                out.append(line); line = word
+            else:
+                line = trial
+        out.append(line)
+    return "\n".join(out)
+
+def _bidi_label(widget, d):
+    """For a wrapping Arabic label: do the line breaks ourselves and switch Tk's off."""
+    if "text" in d:
+        widget._bidi_src = d["text"]
+    if "wraplength" in d:
+        widget._bidi_wrap = int(float(d["wraplength"] or 0))
+    src, wrap = getattr(widget, "_bidi_src", None), getattr(widget, "_bidi_wrap", 0)
+    if not (is_rtl() and isinstance(src, str) and bidi(src) != src):
+        return d
+    if wrap <= 0:
+        if max((len(l) for l in src.split("\n")), default=0) <= RTL_LINE_MAX:
+            return d
+        wrap = 10 ** 6                    # no pixel limit: only break over-long lines
+    spec = d.get("font")
+    if spec is None:
+        try: spec = widget.cget("font")
+        except Exception: return d
+    try:
+        text = _wrap_lines(src, _font(widget.master, spec), wrap)
+    except Exception:
+        return d
+    d["text"] = text                      # bidi() is applied per line below
+    d["wraplength"] = 0
+    return d
+
+_orig_options = tk.Misc._options
+def _bidi_options(self, cnf, kw=None):
+    def fix(d):
+        if d:
+            if isinstance(self, tk.Label) and ("text" in d or "wraplength" in d):
+                d = _bidi_label(self, d)
+            for k in _BIDI_KEYS & set(d):
+                d[k] = bidi(d[k])
+        return d
+    if isinstance(cnf, dict):
+        cnf = fix(dict(cnf))
+    return _orig_options(self, cnf, fix(dict(kw)) if kw else kw)
+tk.Misc._options = _bidi_options
+_orig_text_insert = tk.Text.insert
+def _bidi_text_insert(self, index, chars, *args):
+    return _orig_text_insert(self, index, bidi(chars), *args)
+tk.Text.insert = _bidi_text_insert
+
 APP_NAME    = "ReproPrep"
-APP_VERSION = "2.1"
+APP_VERSION = "2.1.1"
 OLD_NAMES   = ("ClipKit", "Konverta")     # earlier names, newest first: settings carry over
 
 # ── Optional libraries: each feature switches itself off if its library is missing ──
@@ -1392,8 +1465,14 @@ class App:
         stamp, tag, msg = entry
         icons = {"success": "✓", "error": "✗", "info": "←" if is_rtl() else "→", "muted": "·"}
         txt.config(state="normal")
-        txt.insert("end", stamp + "  ", ("time", "dir"))
-        txt.insert("end", f"{icons.get(tag, '·')}  {msg}\n", (tag, "dir"))
+        if is_rtl():
+            # Tk lays out differently coloured pieces of a line left to right, so in Arabic the
+            # message goes first and the time last: the time then sits at the right-hand edge.
+            txt.insert("end", bidi(f"{icons.get(tag, '·')}  {msg}") + "  ", (tag, "dir"))
+            txt.insert("end", stamp + "\n", ("time", "dir"))
+        else:
+            txt.insert("end", stamp + "  ", ("time", "dir"))
+            txt.insert("end", f"{icons.get(tag, '·')}  {msg}\n", (tag, "dir"))
         lines = int(txt.index("end-1c").split(".")[0])
         if lines > 500: txt.delete("1.0", f"{lines - 500}.0")
         txt.see("end")
